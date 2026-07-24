@@ -81,6 +81,53 @@ test('no entry was spread from an array instead of a config object', () => {
   });
 });
 
+// Lint a fixture on disk and return the triggered rule IDs. Files are read
+// from disk rather than passed as text so parserOptions.projectService can
+// resolve test/fixtures/tsconfig.json and enable type-aware rules.
+const rulesForFile = async (overrideConfig, filePath) => {
+  const eslint = new ESLint({ overrideConfigFile: true, overrideConfig });
+  const [result] = await eslint.lintFiles([filePath]);
+
+  return result.messages.map((message) => message.ruleId);
+};
+
+// Tailwind's class-resolution rules need an entry point to resolve against.
+const withTailwindEntryPoint = (config) => [...config, {
+  name: 'test/tailwind-settings',
+  files: ['**/*.tsx'],
+  settings: { 'better-tailwindcss': { entryPoint: 'test/fixtures/tailwind.css' } },
+}];
+
+test('typescriptConfig applies type-aware rules to .ts', async () => {
+  const rules = await rulesForFile(typescriptConfig, 'test/fixtures/sample.ts');
+
+  assert.ok(rules.includes('@typescript-eslint/no-inferrable-types'));
+  // Only reportable with type information, so this proves projectService works.
+  assert.ok(rules.includes('@typescript-eslint/await-thenable'));
+});
+
+test('vueConfig lints SFC markup and the typed script block', async () => {
+  const rules = await rulesForFile(vueConfig, 'test/fixtures/Sample.vue');
+
+  assert.ok(rules.includes('vue/multi-word-component-names'));
+  assert.ok(rules.includes('@typescript-eslint/no-inferrable-types'));
+  assert.ok(rules.includes('@typescript-eslint/await-thenable'));
+});
+
+test('autoConfig covers .ts and .vue as well', async () => {
+  const tsRules = await rulesForFile(autoConfig, 'test/fixtures/sample.ts');
+  const vueRules = await rulesForFile(autoConfig, 'test/fixtures/Sample.vue');
+
+  assert.ok(tsRules.includes('@typescript-eslint/await-thenable'));
+  assert.ok(vueRules.includes('vue/multi-word-component-names'));
+});
+
+test('tailwind class order is checked in tsx', async () => {
+  const rules = await rulesForFile(withTailwindEntryPoint(typescriptConfig), 'test/fixtures/Widget.tsx');
+
+  assert.ok(rules.includes('better-tailwindcss/enforce-consistent-class-order'));
+});
+
 // Resolve the effective config for a path without parsing the file.
 const resolvedConfig = async (overrideConfig, filePath) => {
   const eslint = new ESLint({ overrideConfigFile: true, overrideConfig });

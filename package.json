@@ -20,7 +20,7 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "lint": "eslint .",
+    "lint": "eslint . --ignore-pattern \"test/fixtures/**\"",
     "test": "node --test",
     "changeset": "changeset",
     "version": "changeset version",
