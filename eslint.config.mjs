@@ -175,14 +175,20 @@ const stylisticOverrides = {
   },
 };
 
+// House style applied in every scope this config lints, including the eta
+// entry — which cannot inherit it from the airbnb configs it does not include.
+const SHARED_STYLE_RULES = {
+  'no-console': ['error', { allow: ['warn', 'error'] }],
+  '@stylistic/semi': ['error', 'always'],
+};
+
 const blacklizardOverrides = {
   name: 'blacklizard/overrides',
   files: SCRIPT_FILES,
   rules: {
+    ...SHARED_STYLE_RULES,
     curly: ['error', 'all'],
-    'no-console': ['error', { allow: ['warn', 'error'] }],
     'max-depth': ['error', 2],
-    '@stylistic/semi': ['error', 'always'],
     '@stylistic/padding-line-between-statements': [
       'error',
       // Blank line after the import block
@@ -337,12 +343,12 @@ const etaRulesEntry = {
     '@stylistic/max-len': 'off',
     '@stylistic/padding-line-between-statements': 'off',
     '@stylistic/lines-around-comment': 'off',
-    // Style — kept in sync with the rest of the config.
+    // Style — the airbnb configs are not part of etaConfig, so the rules they
+    // would otherwise supply are restated here.
+    ...SHARED_STYLE_RULES,
     eqeqeq: ['error', 'always'],
     'no-var': 'error',
     'prefer-const': 'error',
-    'no-console': ['error', { allow: ['warn', 'error'] }],
-    '@stylistic/semi': ['error', 'always'],
     '@stylistic/quotes': ['error', 'single', { avoidEscape: true }],
     '@stylistic/comma-dangle': ['error', 'always-multiline'],
   },
