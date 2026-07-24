@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 
 import { includeIgnoreFile } from '@eslint/compat';
@@ -11,6 +12,11 @@ import { defineConfig } from 'eslint/config';
 import { configs, plugins, rules } from 'eslint-config-airbnb-extended';
 import betterTailwind from 'eslint-plugin-better-tailwindcss';
 import pluginVue from 'eslint-plugin-vue';
+
+// Read via createRequire rather than an import attribute: this file ships as
+// the package entry point, and import attributes are ES2025 syntax that older
+// parsers in consumer toolchains still reject.
+const packageJson = createRequire(import.meta.url)('./package.json');
 
 const gitignorePath = path.resolve('.', '.gitignore');
 // eslint-disable-next-line n/no-sync -- config loads synchronously at startup
@@ -95,7 +101,7 @@ const extractEtaScript = (text) => {
 
 // Processor that lets ESLint lint the JS inside .eta templates.
 const etaProcessor = {
-  meta: { name: 'blacklizard/eta', version: '1.0.0' },
+  meta: { name: 'blacklizard/eta', version: packageJson.version },
   preprocess: (text) => [{ text: extractEtaScript(text), filename: 'script.js' }],
   postprocess: (messageLists) => messageLists.flat(),
   supportsAutofix: false,
