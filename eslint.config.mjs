@@ -166,6 +166,20 @@ const tailwindEntry = (files) => ({
   files,
 });
 
+// airbnb-extended pins parserOptions.ecmaVersion to 2018, and espree honours
+// that over languageOptions.ecmaVersion — so optional chaining, nullish
+// coalescing, class fields, top-level await and import.meta are all fatal
+// parse errors without this. sourceType is deliberately left alone so .cjs
+// files keep being parsed as scripts.
+const languageOverrides = {
+  name: 'blacklizard/language-options',
+  files: SCRIPT_FILES,
+  languageOptions: {
+    ecmaVersion: 'latest',
+    parserOptions: { ecmaVersion: 'latest' },
+  },
+};
+
 const stylisticOverrides = {
   name: 'blacklizard/stylistic-overrides',
   files: SCRIPT_FILES,
@@ -277,6 +291,7 @@ export const typescriptConfig = defineConfig([
   ...typescriptEntries.map(scopeTs(TS_FILES)),
   // Tailwind class linting for JSX/TSX
   tailwindEntry(['**/*.jsx', '**/*.tsx']),
+  languageOverrides,
   stylisticOverrides,
   blacklizardOverrides,
   testOverrides,
@@ -294,6 +309,7 @@ export const vueConfig = defineConfig([
   ...vueEntries,
   // Tailwind class linting for .vue SFCs and JSX/TSX
   tailwindEntry([VUE_GLOB, '**/*.jsx', '**/*.tsx']),
+  languageOverrides,
   stylisticOverrides,
   blacklizardOverrides,
   testOverrides,
@@ -384,6 +400,7 @@ export const autoConfig = defineConfig([
   cssEntry,
   etaProcessorEntry,
   etaRulesEntry,
+  languageOverrides,
   stylisticOverrides,
   blacklizardOverrides,
   testOverrides,

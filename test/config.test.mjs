@@ -20,6 +20,23 @@ const rulesFor = async (overrideConfig, code, filePath) => {
   return result.messages.map((message) => message.ruleId);
 };
 
+// Lint a snippet and return only the fatal parse errors it produced.
+const parseErrorsFor = async (overrideConfig, code, filePath) => {
+  const eslint = new ESLint({ overrideConfigFile: true, overrideConfig });
+  const [result] = await eslint.lintText(code, { filePath });
+
+  return result.messages.filter((message) => message.fatal).map((message) => message.message);
+};
+
+// Syntax newer than ES2018, which airbnb-extended's parserOptions pin rejects.
+const MODERN_SYNTAX = {
+  'optional chaining': 'const a = {};\nconst b = a?.x;\n',
+  'nullish coalescing': 'const a = null;\nconst b = a ?? 1;\n',
+  'class fields': 'class A {\n  x = 1;\n}\n',
+  'top-level await': 'await Promise.resolve();\n',
+  'import.meta': 'const u = import.meta.url;\n',
+};
+
 test('every config is exported as a non-empty array', () => {
   const configs = [autoConfig, typescriptConfig, vueConfig, htmlConfig, cssConfig, etaConfig];
 
@@ -35,6 +52,18 @@ test('typescriptConfig flags var, missing semicolon and console in .js', async (
   assert.ok(rules.includes('no-var'));
   assert.ok(rules.includes('@stylistic/semi'));
   assert.ok(rules.includes('no-console'));
+});
+
+Object.entries(MODERN_SYNTAX).forEach(([label, code]) => {
+  test(`every script config parses ${label}`, async () => {
+    const configs = { typescriptConfig, vueConfig, autoConfig };
+
+    await Promise.all(Object.entries(configs).map(async ([name, config]) => {
+      const errors = await parseErrorsFor(config, code, 'sample.mjs');
+
+      assert.deepEqual(errors, [], `${name} failed to parse ${label}`);
+    }));
+  });
 });
 
 test('cssConfig flags empty blocks', async () => {
