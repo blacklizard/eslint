@@ -5,6 +5,7 @@ import { includeIgnoreFile } from '@eslint/compat';
 import cssPlugin from '@eslint/css';
 import js from '@eslint/js';
 import htmlPlugin from '@html-eslint/eslint-plugin';
+import stylistic from '@stylistic/eslint-plugin';
 import tsParser from '@typescript-eslint/parser';
 import { defineConfig } from 'eslint/config';
 import { configs, plugins, rules } from 'eslint-config-airbnb-extended';
@@ -316,7 +317,7 @@ const etaProcessorEntry = {
 const etaRulesEntry = {
   name: 'blacklizard/eta',
   files: ['**/*.eta/*.js'],
-  plugins: { '@stylistic': plugins.stylistic.plugins['@stylistic'] },
+  plugins: { '@stylistic': stylistic },
   languageOptions: {
     ecmaVersion: 'latest',
     sourceType: 'script',
