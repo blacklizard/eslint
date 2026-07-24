@@ -57,7 +57,7 @@ const ensureVueScope = (entry) => (Array.isArray(entry.files) ? entry : { ...ent
 // other character with whitespace, so reported line/column numbers still
 // point at the original .eta file. Interpolation (<%=), raw (<%~) and comment
 // (<%#) tags are skipped — they hold expressions, not statements.
-const ETA_TAG = /<%([\s\S]*?)%>/g;
+const ETA_TAG_SOURCE = '<%([\\s\\S]*?)%>';
 
 // Code offset of an exec tag's inner JS, skipping a leading slurp char (_ or -).
 const etaCodeStart = (match, inner) => match.index + 2 + (/^[_-]/.test(inner) ? 1 : 0);
@@ -69,9 +69,12 @@ const etaCodeEnd = (match, inner) => match.index + 2 + inner.length - (/[_-]$/.t
 const maskChunk = (chunk) => chunk.replace(/[^\n]/g, ' ');
 
 const extractEtaScript = (text) => {
+  // Built per call: a shared /g regex carries lastIndex between invocations,
+  // so an early exit here would silently corrupt the next file's extraction.
+  const tagPattern = new RegExp(ETA_TAG_SOURCE, 'g');
   let out = '';
   let cursor = 0;
-  let match = ETA_TAG.exec(text);
+  let match = tagPattern.exec(text);
 
   while (match !== null) {
     const inner = match[1];
@@ -84,7 +87,7 @@ const extractEtaScript = (text) => {
       + text.slice(codeStart, codeEnd)
       + maskChunk(text.slice(codeEnd, tagEnd));
     cursor = tagEnd;
-    match = ETA_TAG.exec(text);
+    match = tagPattern.exec(text);
   }
 
   return out + maskChunk(text.slice(cursor));
