@@ -81,6 +81,34 @@ test('no entry was spread from an array instead of a config object', () => {
   });
 });
 
+// Resolve the effective config for a path without parsing the file.
+const resolvedConfig = async (overrideConfig, filePath) => {
+  const eslint = new ESLint({ overrideConfigFile: true, overrideConfig });
+
+  return eslint.calculateConfigForFile(filePath);
+};
+
+test('vue SFCs are configured as modules, not CommonJS scripts', async () => {
+  await Promise.all([['vueConfig', vueConfig], ['autoConfig', autoConfig]].map(async ([name, config]) => {
+    const resolved = await resolvedConfig(config, 'Sample.vue');
+    const [, esSyntax] = resolved.rules['n/no-unsupported-features/es-syntax'];
+
+    assert.ok(
+      esSyntax.ignores.includes('modules'),
+      `${name} applied the CommonJS es-syntax variant to .vue`,
+    );
+    assert.equal(resolved.languageOptions.globals.require, 'off', `${name} leaked require into .vue`);
+    assert.equal(resolved.languageOptions.globals.module, 'off', `${name} leaked module into .vue`);
+  }));
+});
+
+test('.cjs files keep the CommonJS configuration', async () => {
+  const resolved = await resolvedConfig(vueConfig, 'legacy.cjs');
+  const [, esSyntax] = resolved.rules['n/no-unsupported-features/es-syntax'];
+
+  assert.deepEqual(esSyntax.ignores, []);
+});
+
 test('cssConfig flags empty blocks', async () => {
   const rules = await rulesFor(cssConfig, '.empty {}\n', 'sample.css');
 

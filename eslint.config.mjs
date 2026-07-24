@@ -35,13 +35,47 @@ const SCRIPT_FILES = [
   VUE_GLOB,
 ];
 
+const JS_EXTENSIONS = new Set(['.js', '.cjs', '.mjs', '.jsx']);
+
+// Every extension a glob can match: '**/*.{js,mjs}' yields ['.js', '.mjs'],
+// '**/*.ts' yields ['.ts']. Brace lists have to be expanded rather than
+// pattern-matched, or a mixed list like '**/*.{js,ts}' reads as JavaScript.
+const globExtensions = (glob) => {
+  const braced = /\.\{([^{}]+)\}$/.exec(glob);
+
+  if (braced === null) {
+    return [path.extname(glob)];
+  }
+
+  return braced[1].split(',').map((extension) => `.${extension.trim()}`);
+};
+
+// True when an entry targets plain JavaScript and nothing else. Guards the
+// scope rewrites below: an upstream entry that deliberately covers only JS
+// must not be widened onto TypeScript or .vue files.
 const isJsOnly = (entry) => Array.isArray(entry.files)
-  && entry.files.every((glob) => /\.(?:c|m)?jsx?$/.test(glob));
+  && entry.files.length > 0
+  && entry.files.flat().every(
+    (glob) => globExtensions(glob).every((extension) => JS_EXTENSIONS.has(extension)),
+  );
+
+// Extensions that carry no module-system commitment. An entry scoped only to
+// .mjs/.mts or .cjs/.cts is configuring one module system specifically.
+const GENERAL_SCRIPT_EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx']);
+
+const targetsGeneralScripts = (entry) => entry.files.flat()
+  .some((glob) => globExtensions(glob).some((extension) => GENERAL_SCRIPT_EXTENSIONS.has(extension)));
 
 // Widen an airbnb flat-config entry so its rules also cover .vue SFCs.
-// Entries that intentionally target plain JS are left untouched.
+// Entries that intentionally target plain JS are left untouched, as are
+// module-system-specific ones: airbnb scopes a CommonJS config to .cjs/.cts,
+// and widening it onto SFCs applied commonjs globals and an ESM-hostile
+// n/no-unsupported-features/es-syntax to files that are always modules.
 const includeVue = (entry) => {
-  if (!Array.isArray(entry.files) || isJsOnly(entry) || entry.files.includes(VUE_GLOB)) {
+  if (!Array.isArray(entry.files)
+    || isJsOnly(entry)
+    || !targetsGeneralScripts(entry)
+    || entry.files.includes(VUE_GLOB)) {
     return entry;
   }
 
@@ -425,3 +459,9 @@ export const autoConfig = defineConfig([
 ]);
 
 export default autoConfig;
+
+// Not part of the supported surface — exported only so the scope-rewriting
+// helpers can be tested directly. They guard against upstream shapes that
+// eslint-config-airbnb-extended does not currently emit, so nothing else
+// exercises them.
+export const internals = { globExtensions, isJsOnly };
