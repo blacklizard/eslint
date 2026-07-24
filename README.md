@@ -2,7 +2,7 @@
 
 Reusable, opinionated ESLint config — Blacklizard code standards. Built on
 [`eslint-config-airbnb-extended`](https://www.npmjs.com/package/eslint-config-airbnb-extended),
-flat config, ESLint 9+.
+flat config, ESLint 10+.
 
 ## Install
 
@@ -10,7 +10,18 @@ flat config, ESLint 9+.
 pnpm add -D eslint @blacklizard/eslint-blacklizard
 ```
 
-`eslint` is a peer dependency (`>=9`). Requires Node `>=24`.
+`eslint` is a peer dependency (`>=10`). Requires Node `>=24`.
+
+`typescript` (`>=4.8.4 <6.1.0`) and `tailwindcss` (`^3.3.0 || ^4.1.17`) are
+optional peer dependencies — install them only if you lint TypeScript or
+Tailwind classes. Every ESLint plugin this config uses ships as a regular
+dependency, so nothing else needs installing.
+
+`pnpm install` prints unmet-peer warnings for `eslint-config-airbnb-extended`,
+`eslint-plugin-import`, `eslint-plugin-jsx-a11y` and `eslint-plugin-react`,
+which still declare `eslint@^9`. They are cosmetic: the last three are never
+loaded by this config (it uses `import-x` and ships no React or a11y rules),
+and airbnb-extended's flat configs run unchanged on ESLint 10.
 
 ## Usage
 
