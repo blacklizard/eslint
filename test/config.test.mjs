@@ -66,6 +66,21 @@ Object.entries(MODERN_SYNTAX).forEach(([label, code]) => {
   });
 });
 
+test('no entry was spread from an array instead of a config object', () => {
+  const configs = {
+    autoConfig, typescriptConfig, vueConfig, htmlConfig, cssConfig, etaConfig,
+  };
+
+  Object.entries(configs).forEach(([name, config]) => {
+    config.forEach((entry, index) => {
+      assert.ok(
+        !Object.hasOwn(entry, '0'),
+        `${name}[${index}] has numeric keys — a plugin config was spread as an array`,
+      );
+    });
+  });
+});
+
 test('cssConfig flags empty blocks', async () => {
   const rules = await rulesFor(cssConfig, '.empty {}\n', 'sample.css');
 

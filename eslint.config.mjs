@@ -59,6 +59,18 @@ const ensureScriptScope = (entry) => (Array.isArray(entry.files) ? entry : { ...
 // Give an unscoped entry a .vue scope, so vue rules never reach other files.
 const ensureVueScope = (entry) => (Array.isArray(entry.files) ? entry : { ...entry, files: [VUE_GLOB] });
 
+// Plugins expose their shared configs as flat-config objects, which this file
+// spreads. A plugin that migrates one to an array would spread into
+// { 0: ..., 1: ... } — an entry that registers nothing and reports nothing,
+// with no error anywhere. Fail at config load instead.
+const asConfigObject = (config, source) => {
+  if (config === null || typeof config !== 'object' || Array.isArray(config)) {
+    throw new TypeError(`${source} is no longer a flat-config object — eslint.config.mjs needs updating`);
+  }
+
+  return config;
+};
+
 // Extract the JavaScript from Eta exec tags (<% ... %>) while masking every
 // other character with whitespace, so reported line/column numbers still
 // point at the original .eta file. Interpolation (<%=), raw (<%~) and comment
@@ -111,7 +123,7 @@ const baseEntries = [
   // ESLint recommended config
   {
     name: 'js/config',
-    ...js.configs.recommended,
+    ...asConfigObject(js.configs.recommended, '@eslint/js configs.recommended'),
   },
   // Stylistic plugin
   plugins.stylistic,
@@ -167,7 +179,7 @@ const vueEntries = [
 // Consumers must set settings['better-tailwindcss'].entryPoint (Tailwind v4)
 // or .tailwindConfig (v3) so class-resolution rules work.
 const tailwindEntry = (files) => ({
-  ...betterTailwind.configs.recommended,
+  ...asConfigObject(betterTailwind.configs.recommended, 'eslint-plugin-better-tailwindcss configs.recommended'),
   name: 'blacklizard/tailwind',
   files,
 });
@@ -249,7 +261,7 @@ const ignores = {
 
 // CSS linting via @eslint/css.
 const cssEntry = {
-  ...cssPlugin.configs.recommended,
+  ...asConfigObject(cssPlugin.configs.recommended, '@eslint/css configs.recommended'),
   name: 'blacklizard/css',
   files: ['**/*.css'],
   language: 'css/css',
@@ -264,7 +276,7 @@ const cssEntry = {
 
 // HTML markup linting via @html-eslint.
 const htmlEntry = {
-  ...htmlPlugin.configs['flat/recommended'],
+  ...asConfigObject(htmlPlugin.configs['flat/recommended'], "@html-eslint configs['flat/recommended']"),
   name: 'blacklizard/html',
   files: ['**/*.html'],
   language: '@html-eslint/html',
