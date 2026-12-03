@@ -316,6 +316,38 @@ const htmlEntry = {
   language: '@html-eslint/html',
 };
 
+// airbnb allows devDependencies in tool config and test files through the
+// rule's own devDependencies globs, which import-x matches with minimatch and
+// no `dot` option. `**` never crosses a dot-segment, so a config file under
+// .config/ or .claude/worktrees/ — or in any project whose absolute path has
+// one, when ESLint runs from outside it — was reported for importing the very
+// packages it exists to configure. Re-apply airbnb's glob list through ESLint's
+// own file matcher, which is dot-safe and resolved against the config file.
+const EXTRANEOUS_DEPS_RULE = 'import-x/no-extraneous-dependencies';
+
+const airbnbExtraneousDeps = [...baseEntries, ...typescriptEntries]
+  .map((entry) => entry.rules?.[EXTRANEOUS_DEPS_RULE])
+  .filter(Boolean);
+
+if (airbnbExtraneousDeps.length === 0
+  || !airbnbExtraneousDeps.every(([, options]) => Array.isArray(options?.devDependencies))) {
+  throw new TypeError(`airbnb-extended no longer sets ${EXTRANEOUS_DEPS_RULE} devDependencies globs — eslint.config.mjs needs updating`);
+}
+
+const [extraneousDepsSeverity, extraneousDepsOptions] = airbnbExtraneousDeps.at(-1);
+const DEV_DEPENDENCY_GLOBS = [...new Set(airbnbExtraneousDeps.flatMap(([, options]) => options.devDependencies))];
+const SCRIPT_GLOB = '**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx,vue}';
+
+const devDependencyFilesEntry = {
+  name: 'blacklizard/dev-dependency-files',
+  // Each glob is paired with SCRIPT_GLOB so a .css or .html file under test/
+  // never receives an import-x rule its plugin is not registered for.
+  files: DEV_DEPENDENCY_GLOBS.map((glob) => [glob, SCRIPT_GLOB]),
+  rules: {
+    [EXTRANEOUS_DEPS_RULE]: [extraneousDepsSeverity, { ...extraneousDepsOptions, devDependencies: true }],
+  },
+};
+
 // Relaxed rules for test files.
 const testOverrides = {
   name: 'blacklizard/test-overrides',
@@ -346,6 +378,7 @@ export const typescriptConfig = defineConfig([
   languageOverrides,
   stylisticOverrides,
   blacklizardOverrides,
+  devDependencyFilesEntry,
   testOverrides,
 ]);
 
@@ -364,6 +397,7 @@ export const vueConfig = defineConfig([
   languageOverrides,
   stylisticOverrides,
   blacklizardOverrides,
+  devDependencyFilesEntry,
   testOverrides,
 ]);
 
@@ -455,6 +489,7 @@ export const autoConfig = defineConfig([
   languageOverrides,
   stylisticOverrides,
   blacklizardOverrides,
+  devDependencyFilesEntry,
   testOverrides,
 ]);
 

@@ -192,3 +192,28 @@ test('autoConfig lints js, css, html and eta from a single config', async () => 
   assert.ok(htmlRules.includes('@html-eslint/require-img-alt'));
   assert.ok(etaRules.includes('no-var'));
 });
+
+// import-x matches its devDependencies globs with minimatch and no `dot`
+// option, so `**` never crosses a dot-segment. A config file anywhere under
+// one was reported for importing a devDependency it legitimately uses.
+test('tool config files may import devDependencies, even under a dot-directory', async () => {
+  const code = "import changesets from '@changesets/cli';\n\nexport default changesets;\n";
+  const configs = { typescriptConfig, vueConfig, autoConfig };
+  const paths = ['eslint.config.mjs', '.config/eslint.config.mjs', '.config/prettier.config.mjs'];
+
+  await Promise.all(Object.entries(configs).flatMap(([name, config]) => paths.map(async (filePath) => {
+    const rules = await rulesFor(config, code, filePath);
+
+    assert.ok(
+      !rules.includes('import-x/no-extraneous-dependencies'),
+      `${name} flagged a devDependency import in ${filePath}`,
+    );
+  })));
+});
+
+test('runtime files still may not import devDependencies', async () => {
+  const code = "import changesets from '@changesets/cli';\n\nexport default changesets;\n";
+  const rules = await rulesFor(autoConfig, code, '.config/src/index.mjs');
+
+  assert.ok(rules.includes('import-x/no-extraneous-dependencies'));
+});
