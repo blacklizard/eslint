@@ -31,19 +31,24 @@ the right rules with no manual selection:
 
 ```js
 // eslint.config.mjs — lints everything
-export { default } from '@blacklizard/eslint-blacklizard';
+import config from '@blacklizard/eslint-blacklizard';
+
+export default config;
 ```
 
 That is all most projects need. The individual configs are also exported if
-you want to lint only one file type:
+you want to lint only some file types — swap `vueConfig` for
+`typescriptConfig`, `htmlConfig`, `cssConfig` or `etaConfig`:
 
 ```js
-export { typescriptConfig as default } from '@blacklizard/eslint-blacklizard';
-export { vueConfig as default } from '@blacklizard/eslint-blacklizard';
-export { htmlConfig as default } from '@blacklizard/eslint-blacklizard';
-export { cssConfig as default } from '@blacklizard/eslint-blacklizard';
-export { etaConfig as default } from '@blacklizard/eslint-blacklizard';
+// eslint.config.mjs — lints .js, .ts and .vue only
+import { vueConfig } from '@blacklizard/eslint-blacklizard';
+
+export default vueConfig;
 ```
+
+Import, then `export default` — the one-line re-export
+(`export { default } from …`) fails this config's own `no-restricted-exports`.
 
 To extend a config with project-specific rules:
 
@@ -71,7 +76,9 @@ export default [
 | `etaConfig`        | `.eta`           | JS inside `<% %>` exec tags of Eta templates                 |
 | `cssConfig`        | `.css`           | `@eslint/css` recommended rules                              |
 
-`default` is `autoConfig`.
+`default` is `autoConfig`. Import it as `config`, or by name as
+`{ autoConfig }` — `import autoConfig from …` trips
+`import-x/no-named-as-default`, since that name is also a named export.
 
 ## Notable rule choices
 

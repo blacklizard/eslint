@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import { ESLint } from 'eslint';
@@ -18,6 +19,15 @@ const rulesFor = async (overrideConfig, code, filePath) => {
   const [result] = await eslint.lintText(code, { filePath });
 
   return result.messages.map((message) => message.ruleId);
+};
+
+// Lint a snippet and describe every problem as `ruleId: message`, with fatal
+// parse errors (which have no ruleId) under `parse`.
+const problemsFor = async (overrideConfig, code, filePath) => {
+  const eslint = new ESLint({ overrideConfigFile: true, overrideConfig });
+  const [result] = await eslint.lintText(code, { filePath });
+
+  return result.messages.map((message) => `${message.ruleId ?? 'parse'}: ${message.message}`);
 };
 
 // Lint a snippet and return only the fatal parse errors it produced.
@@ -229,4 +239,23 @@ test('the documented default import lints clean', async () => {
 
   assert.ok(!rules.includes('import-x/no-rename-default'), 'import config warned no-rename-default');
   assert.ok(!rules.includes('import-x/no-named-as-default'), 'import config errored no-named-as-default');
+});
+
+// Every README example is meant to be pasted into a consumer's
+// eslint.config.mjs, so each must lint clean under the config it documents.
+// The headline `export { default } from …` one-liner failed
+// no-restricted-exports. no-self-import is skipped: it fires only because the
+// examples are linted inside this package.
+test('every README usage example lints clean as an eslint.config.mjs', async () => {
+  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const examples = [...readme.matchAll(/```js\n([\s\S]*?)```/g)].map(([, code]) => code);
+
+  assert.ok(examples.length > 0, 'no js examples found in README.md');
+
+  await Promise.all(examples.map(async (code) => {
+    const problems = (await problemsFor(autoConfig, code, 'eslint.config.mjs'))
+      .filter((problem) => !problem.startsWith('import-x/no-self-import'));
+
+    assert.deepEqual(problems, [], `README example does not lint clean:\n${code}`);
+  }));
 });
