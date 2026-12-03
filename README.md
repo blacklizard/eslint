@@ -140,7 +140,7 @@ Versioning is managed with [changesets](https://github.com/changesets/changesets
 
 ```sh
 pnpm changeset   # 1. record a change + pick bump type (patch/minor/major)
-pnpm version     # 2. apply bumps, write CHANGELOG.md     (changeset version)
+pnpm run version # 2. apply bumps, write CHANGELOG.md     (`run` needed: bare `pnpm version` is a pnpm built-in)
 git commit -am "version packages"   # 3. commit the bump
 pnpm release     # 4. lint + test, then tag + push
 ```
