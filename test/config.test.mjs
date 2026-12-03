@@ -217,3 +217,16 @@ test('runtime files still may not import devDependencies', async () => {
 
   assert.ok(rules.includes('import-x/no-extraneous-dependencies'));
 });
+
+// The default export was the autoConfig binding, so the documented
+// `import config from` warned import-x/no-rename-default while
+// `import autoConfig from` errored import-x/no-named-as-default. Both rules
+// only see the package when it resolves outside node_modules (a linked or
+// workspace install), so the import is linted from a sibling path here.
+test('the documented default import lints clean', async () => {
+  const code = "import config from '../../eslint.config.mjs';\n\nexport default [...config];\n";
+  const rules = await rulesFor(autoConfig, code, 'test/fixtures/eslint.config.mjs');
+
+  assert.ok(!rules.includes('import-x/no-rename-default'), 'import config warned no-rename-default');
+  assert.ok(!rules.includes('import-x/no-named-as-default'), 'import config errored no-named-as-default');
+});

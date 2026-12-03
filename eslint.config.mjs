@@ -493,7 +493,15 @@ export const autoConfig = defineConfig([
   testOverrides,
 ]);
 
-export default autoConfig;
+// Bound under its own name, the default export put consumers in a bind:
+// `import config` warned import-x/no-rename-default (the default is named
+// autoConfig) and `import autoConfig` errored import-x/no-named-as-default
+// (that is also a named export). Naming the binding `config` makes the
+// documented `import config from '@blacklizard/eslint-blacklizard'` lint clean
+// while the default stays the very same array as autoConfig.
+const config = autoConfig;
+
+export default config;
 
 // Not part of the supported surface — exported only so the scope-rewriting
 // helpers can be tested directly. They guard against upstream shapes that
